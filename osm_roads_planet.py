@@ -1185,6 +1185,12 @@ def main():
     osm_log = None
     if len(sys.argv) > 6:
         osm_log = sys.argv[6]
+        try:
+            os.remove(osm_log)
+        except FileNotFoundError:
+            pass
+        except PermissionError:
+            arcpy.AddMessage(f"Could not delete {osm_log} (file may be in use)")
     # Setup logging
     log_file = setup_logging(osm_log)
     logger = get_logger()
