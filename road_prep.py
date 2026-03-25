@@ -72,6 +72,8 @@ class DataPrep:
         """Starts and runs the process of preparing data"""
         arcpy.AddMessage("Beginning Data Preparation")
         arcpy.AddMessage("Importing Road Data and Creating File GDB")
+        if not os.path.exists(os.path.dirname(self.workspace)):
+            os.makedirs(os.path.dirname(self.workspace))
         self.create_new_file_gdb()
 
         arcpy.env.workspace = self.workspace
