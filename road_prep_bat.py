@@ -9,9 +9,9 @@ import arcpy, sys, os
 
 python_exe = os.path.join(sys.base_prefix, "python.exe")
 
-bat_path = sys.argv[3]
+bat_path = sys.argv[4]
 python_script = os.path.join(os.path.dirname(__file__), "road_prep.py")
-params = sys.argv[1:3]
+params = sys.argv[1:4]
 
 cmd = ["\"" + path + "\"" for path in [python_exe, python_script] + params]
 cmd = " ".join(cmd)

@@ -73,9 +73,11 @@ class Isochrone:
             arcpy.na.Solve(isochrone_layer, ignore_invalids="SKIP")
             if int(arcpy.management.GetCount(sub_layers["SAPolygons"])[0]) == 0:
                 raise arcpy.ExecuteError("Solve resulted in a failure")
-        except arcpy.ExecuteError as e:
+        except arcpy.ExecuteError:
             arcpy.management.Delete(isochrone_layer)
-            raise arcpy.ExecuteError(e)
+            arcpy.AddError("Error in solving isochrone. Make sure coordinates are within the extent of " +
+                                     "the network dataset.")
+            exit(1)
         arcpy.management.CopyFeatures(sub_layers["SAPolygons"], self.output_path)
         arcpy.management.Delete(isochrone_layer_name)
         arcpy.management.Delete(isochrone_layer)

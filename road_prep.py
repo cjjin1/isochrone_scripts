@@ -12,9 +12,10 @@
 import sys, arcpy, os
 
 class DataPrep:
-    def __init__(self, workspace=None, total_roads=None):
+    def __init__(self, workspace, total_roads, spat_ref):
         self.workspace = workspace
         self.total_roads = total_roads
+        self.spat_ref = spat_ref
         self.transport_dataset = "Transportation"
         self.complete_roads = None
 
@@ -22,7 +23,8 @@ class DataPrep:
         """Creates a new File Geodatabase and imports the data with FeatureClassToFeatureClass"""
         if not arcpy.Exists(os.path.join(self.workspace, os.path.basename(self.total_roads))):
             if not os.path.isdir(os.path.dirname(self.workspace)):
-                raise arcpy.ExecuteError(f"{self.workspace} is not placed in an existing directory.")
+                raise arcpy.ExecuteError(f"{self.workspace} is not placed in an existing directory. "
+                                         + "Please create the network_dataset directory in the project folder.")
             arcpy.management.CreateFileGDB(os.path.dirname(self.workspace), os.path.basename(self.workspace))
             arcpy.conversion.FeatureClassToFeatureClass(
                 self.total_roads, self.workspace, os.path.basename(self.total_roads)
@@ -32,7 +34,7 @@ class DataPrep:
         self.total_roads = os.path.join(self.workspace, os.path.basename(self.total_roads))
 
         if not arcpy.Exists(os.path.join(self.workspace, self.transport_dataset)):
-            arcpy.management.CreateFeatureDataset(self.workspace, self.transport_dataset, 4326)
+            arcpy.management.CreateFeatureDataset(self.workspace, self.transport_dataset, self.spat_ref)
 
     def create_road_fc(self, keep_temp=False):
         """Cleans and merges the roads feature classes, then creates a network dataset out of the result"""
@@ -40,6 +42,11 @@ class DataPrep:
         if arcpy.Exists(os.path.join(self.workspace, self.transport_dataset, "streets_nd")):
             arcpy.management.Delete(os.path.join(self.workspace, self.transport_dataset, "streets_nd"))
             arcpy.management.Delete(os.path.join(self.workspace, self.transport_dataset, "streets_nd_Junctions"))
+
+        # project the road fc
+        arcpy.management.Project(self.total_roads, self.total_roads + "_proj", self.spat_ref)
+        original_total_roads = self.total_roads
+        self.total_roads = self.total_roads + "_proj"
 
         # set workspace to transportation feature dataset
         arcpy.env.workspace = os.path.join(self.workspace, self.transport_dataset)
@@ -63,6 +70,7 @@ class DataPrep:
 
         if not keep_temp:
             arcpy.management.Delete(self.total_roads)
+            arcpy.management.Delete(original_total_roads)
 
     def process(self):
         """Starts and runs the process of preparing data"""
@@ -76,7 +84,7 @@ class DataPrep:
         arcpy.env.overwriteOutput = True
 
         arcpy.AddMessage("Combining All Road Feature Classes")
-        self.create_road_fc(keep_temp=True)
+        self.create_road_fc()
 
         arcpy.AddMessage("Creating Network Dataset")
         arcpy.na.CreateNetworkDataset(
@@ -90,8 +98,9 @@ def main():
     """Main function to run data preparation script"""
     workspace = sys.argv[1]
     total_roads = sys.argv[2]
+    spat_ref = sys.argv[3]
 
-    data_prepper = DataPrep(workspace=workspace, total_roads=total_roads)
+    data_prepper = DataPrep(workspace=workspace, total_roads=total_roads, spat_ref=spat_ref)
 
     data_prepper.process()
     print("Finished preparing data")
