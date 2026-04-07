@@ -3,14 +3,10 @@
 # Author: James Jin
 # unity ID: cjjin
 # Purpose: Shortened version of data_prep.py, only imports the OSM road output and prepares it for network dataset
-#          creation.
+#          creation. Input for workspace should be a new file geodatabase. If an existing file geodatabase is used,
+#          it will overwrite the existing file geodatabase.
 #
 # Usage: <workspace (file gdb)> <OSM road data>
-#
-# IMPORTANT: The workspace must be a non-existent File GDB within an existing directory. This is because the
-#            Data Interoperability tool 'Quick Import' creates a new File GDB and cannot import into an existing
-#            File GDB. The created File GDB will serve as the workspace for this script and where all the resulting
-#            feature classes will be placed.
 ########################################################################################################################
 
 import sys, arcpy, os
@@ -23,7 +19,7 @@ class DataPrep:
         self.complete_roads = None
 
     def create_new_file_gdb(self):
-        """Uses the quick import tool from Data Interoperability to create a new File GDB with roads data"""
+        """Creates a new File Geodatabase and imports the data with FeatureClassToFeatureClass"""
         if not arcpy.Exists(os.path.join(self.workspace, os.path.basename(self.total_roads))):
             if not os.path.isdir(os.path.dirname(self.workspace)):
                 raise arcpy.ExecuteError(f"{self.workspace} is not placed in an existing directory.")
